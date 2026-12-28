@@ -38,4 +38,10 @@ public sealed class DeviceSnapshot
 
     /// <summary>设备 VID/PID 文本。</summary>
     public string? VidPid { get; set; }
+
+    /// <summary>设备厂商 ID（由 GetDeviceInfo 的 0x03 字段解析）。</summary>
+    public ushort? VendorId { get; set; }
+
+    /// <summary>设备产品 ID（由 GetDeviceInfo 的 0x03 字段解析）。</summary>
+    public ushort? ProductId { get; set; }
 }

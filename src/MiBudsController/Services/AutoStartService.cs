@@ -9,7 +9,10 @@ namespace MiBudsController.Services;
 /// </summary>
 public static class AutoStartService
 {
+    /// <summary>当前用户“启动”注册表键路径。</summary>
     private const string RunKeyPath = @"Software\Microsoft\Windows\CurrentVersion\Run";
+
+    /// <summary>本应用在注册表中的启动项名称。</summary>
     private const string ValueName = "MiBudsController";
 
     /// <summary>取得当前可执行文件路径，多个来源都失败时回退到基目录下的 exe。</summary>
@@ -26,7 +29,7 @@ public static class AutoStartService
         }
         catch
         {
-            // Fall through to process path / base directory.
+            // 主模块不可用时，继续尝试进程路径 / 基目录。
         }
 
         if (!string.IsNullOrWhiteSpace(Environment.ProcessPath) && File.Exists(Environment.ProcessPath))
@@ -72,7 +75,7 @@ public static class AutoStartService
         }
         catch
         {
-            // Registry may be locked by policy; UI keeps the toggle state local.
+            // 注册表可能被策略锁定；界面开关保持本地状态即可。
         }
     }
 }

@@ -11,8 +11,13 @@ namespace MiBudsController.ViewModels;
 /// </summary>
 public partial class BatteryCardViewModel : ObservableObject
 {
+    /// <summary>充电中的绿色画刷。</summary>
     private static readonly Brush ChargingBrush = new SolidColorBrush(Microsoft.UI.ColorHelper.FromArgb(255, 0x22, 0xC5, 0x5E));
+
+    /// <summary>取不到系统强调色时的兜底蓝色画刷。</summary>
     private static readonly Brush FallbackAccentBrush = new SolidColorBrush(Microsoft.UI.ColorHelper.FromArgb(255, 0x00, 0x78, 0xD4));
+
+    /// <summary>未连接时的次要文字色画刷，首次使用后缓存。</summary>
     private static Brush? _unknownBrush;
 
     /// <summary>创建一个标题为“左耳/右耳/充电盒”的电量卡片。</summary>

@@ -105,7 +105,7 @@ public sealed class BluetoothService
         }
         catch (Exception)
         {
-            // Radio may be off or denied — scan path still works via DeviceWatcher.
+            // 收音机可能关闭或被拒绝——设备列表路径仍通过 DeviceWatcher 工作。
         }
         finally
         {
@@ -115,7 +115,7 @@ public sealed class BluetoothService
             }
             catch
             {
-                // ignored
+                // 停止失败可忽略。
             }
 
             watcher.Received -= onReceived;
@@ -179,6 +179,7 @@ public sealed class BluetoothService
             return false;
         }
 
+        // 名称命中品牌/产品关键词即视为耳机；同时兼容中文名“小米”。
         string lowered = name.ToLowerInvariant();
         return lowered.Contains("buds", StringComparison.Ordinal)
             || lowered.Contains("earbuds", StringComparison.Ordinal)

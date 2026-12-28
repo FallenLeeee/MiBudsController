@@ -194,9 +194,9 @@
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Grid.Column="0" Spacing="2">
-                                    <TextBlock Text="智能降噪" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                                    <TextBlock Text="自适应降噪" Style="{StaticResource BodyStrongTextBlockStyle}" />
                                     <TextBlock
-                                        Text="开启后强度由耳机自动调节，与手动滑块互斥"
+                                        Text="由耳机根据周围环境自动调节降噪；开启时手动档位不可用"
                                         Style="{StaticResource CaptionTextBlockStyle}"
                                         Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                                         TextWrapping="Wrap" />
@@ -204,8 +204,8 @@
                                 <ToggleSwitch
                                     Grid.Column="1"
                                     VerticalAlignment="Center"
-                                    IsEnabled="{x:Bind Noise.IsSmartNoiseEnabled, Mode=OneWay}"
-                                    IsOn="{x:Bind Noise.SmartNoiseCancelling, Mode=TwoWay}" />
+                                    IsEnabled="{x:Bind Noise.IsAdaptiveAncToggleEnabled, Mode=OneWay}"
+                                    IsOn="{x:Bind Noise.AdaptiveAncEnabled, Mode=TwoWay}" />
                             </Grid>
                         </Border>
 
@@ -219,7 +219,7 @@
                                         <ColumnDefinition Width="*" />
                                         <ColumnDefinition Width="Auto" />
                                     </Grid.ColumnDefinitions>
-                                    <TextBlock Text="降噪强度" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                                    <TextBlock Text="手动降噪档位" Style="{StaticResource BodyStrongTextBlockStyle}" />
                                     <TextBlock
                                         Grid.Column="1"
                                         Text="{x:Bind Noise.AncLevelText, Mode=OneWay}"
@@ -283,6 +283,90 @@
                         Style="{StaticResource BodyTextBlockStyle}"
                         Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                         Visibility="{x:Bind Noise.ShowOffHint, Mode=OneWay}" />
+                </StackPanel>
+            </Border>
+
+            <!-- 查找耳机 -->
+            <Border Style="{StaticResource SettingsCardBorderStyle}">
+                <StackPanel Spacing="14">
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="查找耳机" Style="{StaticResource SubtitleTextBlockStyle}" />
+                        <TextBlock
+                            Text="让耳机播放内置定位提示音，可查找左耳、右耳或双耳。"
+                            Style="{StaticResource CaptionTextBlockStyle}"
+                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                            TextWrapping="Wrap" />
+                    </StackPanel>
+
+                    <Border
+                        Padding="12,10"
+                        CornerRadius="6"
+                        BorderThickness="1"
+                        BorderBrush="{ThemeResource SystemFillColorCautionBrush}"
+                        Background="{ThemeResource SubtleFillColorSecondaryBrush}">
+                        <Grid ColumnSpacing="10">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <FontIcon
+                                Grid.Column="0"
+                                VerticalAlignment="Top"
+                                FontSize="16"
+                                Glyph="&#xE7BA;"
+                                Foreground="{ThemeResource SystemFillColorCautionBrush}" />
+                            <TextBlock
+                                Grid.Column="1"
+                                Text="定位提示音音量很大，请先摘下耳机，以免损伤听力。响铃 30 秒后会自动停止，也可随时手动停止。"
+                                Style="{StaticResource CaptionTextBlockStyle}"
+                                TextWrapping="Wrap" />
+                        </Grid>
+                    </Border>
+
+                    <Grid ColumnSpacing="8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <Button
+                            Grid.Column="0"
+                            HorizontalAlignment="Stretch"
+                            Content="响铃左耳"
+                            Click="FindLeft_Click"
+                            IsEnabled="{x:Bind Find.CanStartFind, Mode=OneWay}" />
+                        <Button
+                            Grid.Column="1"
+                            HorizontalAlignment="Stretch"
+                            Content="响铃右耳"
+                            Click="FindRight_Click"
+                            IsEnabled="{x:Bind Find.CanStartFind, Mode=OneWay}" />
+                        <Button
+                            Grid.Column="2"
+                            HorizontalAlignment="Stretch"
+                            Content="响铃双耳"
+                            Click="FindBoth_Click"
+                            IsEnabled="{x:Bind Find.CanStartFind, Mode=OneWay}" />
+                        <Button
+                            Grid.Column="3"
+                            Content="停止响铃"
+                            Click="StopFind_Click"
+                            IsEnabled="{x:Bind Find.CanStopFind, Mode=OneWay}" />
+                    </Grid>
+
+                    <StackPanel Spacing="6">
+                        <TextBlock
+                            Text="{x:Bind Find.StatusText, Mode=OneWay}"
+                            Style="{StaticResource CaptionTextBlockStyle}"
+                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                            TextWrapping="Wrap" />
+                        <ProgressBar
+                            Minimum="0"
+                            Maximum="30"
+                            Value="{x:Bind Find.RemainingSeconds, Mode=OneWay}"
+                            Visibility="{x:Bind Find.IsRinging, Mode=OneWay}" />
+                    </StackPanel>
                 </StackPanel>
             </Border>
 

@@ -36,6 +36,12 @@ public static class AppState
     /// <summary>空间音频设置视图模型。</summary>
     public static SpatialViewModel Spatial { get; } = new(Client);
 
+    /// <summary>触控手势与长按降噪循环设置视图模型。</summary>
+    public static GestureViewModel Gestures { get; } = new(Client);
+
+    /// <summary>查找耳机视图模型（响铃、倒计时与自动停止）。</summary>
+    public static FindEarbudsViewModel Find { get; } = new(Client, Logs);
+
     /// <summary>协议日志页面视图模型。</summary>
     public static LogViewModel Log { get; } = new(Logs);
 
@@ -239,7 +245,7 @@ public static class AppState
             }
             catch
             {
-                // Ignore close failures on a dead window.
+                // 窗口已损坏，关闭失败可忽略。
             }
 
             MiniWindow = null;

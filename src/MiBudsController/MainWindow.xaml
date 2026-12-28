@@ -44,6 +44,11 @@
                         <FontIcon Glyph="&#xE7F4;" />
                     </NavigationViewItem.Icon>
                 </NavigationViewItem>
+                <NavigationViewItem x:Name="GestureItem" Content="触控手势" Tag="Gesture">
+                    <NavigationViewItem.Icon>
+                        <FontIcon Glyph="&#xE7C9;" />
+                    </NavigationViewItem.Icon>
+                </NavigationViewItem>
                 <NavigationViewItem x:Name="SpatialItem" Content="空间音频" Tag="Spatial">
                     <NavigationViewItem.Icon>
                         <FontIcon Glyph="&#xE767;" />

@@ -1,5 +1,7 @@
+using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Navigation;
+using MiBudsController.Core.Protocol;
 using MiBudsController.ViewModels;
 
 namespace MiBudsController.Views;
@@ -26,6 +28,9 @@ public sealed partial class HomePage : Page
     /// <summary>降噪快捷设置视图模型。</summary>
     public NoiseViewModel Noise { get; } = AppState.Noise;
 
+    /// <summary>查找耳机视图模型。</summary>
+    public FindEarbudsViewModel Find { get; } = AppState.Find;
+
     /// <summary>页面进入时初始化扫描，并立即应用一次电量颜色。</summary>
     protected override void OnNavigatedTo(NavigationEventArgs e)
     {
@@ -49,6 +54,47 @@ public sealed partial class HomePage : Page
         catch
         {
             // 元素可能尚未创建完成。
+        }
+    }
+
+    private async void FindLeft_Click(object sender, RoutedEventArgs e) =>
+        await ConfirmAndStartFindAsync(EarbudSide.Left);
+
+    private async void FindRight_Click(object sender, RoutedEventArgs e) =>
+        await ConfirmAndStartFindAsync(EarbudSide.Right);
+
+    private async void FindBoth_Click(object sender, RoutedEventArgs e) =>
+        await ConfirmAndStartFindAsync(EarbudSide.Both);
+
+    private async void StopFind_Click(object sender, RoutedEventArgs e) =>
+        await Find.StopFindAsync();
+
+    /// <summary>
+    /// 响铃前必须经过听力安全确认：默认按钮为“取消”，只有明确点击“开始响铃”才下发指令。
+    /// </summary>
+    private async Task ConfirmAndStartFindAsync(EarbudSide side)
+    {
+        if (!Find.CanStartFind)
+        {
+            return;
+        }
+
+        var dialog = new ContentDialog
+        {
+            XamlRoot = XamlRoot,
+            Title = "开始查找耳机？",
+            Content = $"将让{FindEarbudsViewModel.GetSideLabel(side)}播放耳机内置定位提示音。"
+                + "提示音音量很大，请先摘下耳机，以免损伤听力。\n\n"
+                + "响铃会在 30 秒后自动停止，也可以随时点击“停止响铃”。确认现在开始？",
+            PrimaryButtonText = "开始响铃",
+            CloseButtonText = "取消",
+            DefaultButton = ContentDialogButton.Close,
+        };
+
+        ContentDialogResult result = await dialog.ShowAsync();
+        if (result == ContentDialogResult.Primary)
+        {
+            await Find.StartFindAsync(side);
         }
     }
 }

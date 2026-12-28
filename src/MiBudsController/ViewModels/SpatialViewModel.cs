@@ -14,6 +14,8 @@ public partial class SpatialViewModel : ObservableObject
     private readonly EarbudsClient _client;
     private readonly DispatcherQueue _dispatcher;
     private bool _syncing;
+
+    /// <summary>空间音频回读的忽略截止时间：写入后短暂忽略回读快照，防止“已关闭”误判。</summary>
     private DateTimeOffset _ignoreSpatialReadbackUntil = DateTimeOffset.MinValue;
 
     /// <summary>订阅配置回读与连接状态事件，回调统一切回 UI 线程。</summary>

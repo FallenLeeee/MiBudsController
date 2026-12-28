@@ -6,7 +6,9 @@ namespace MiBudsController.Core.Protocol;
 /// </summary>
 public sealed class FrameParser
 {
+    /// <summary>缓冲区上限：超过则丢弃最旧数据，防止无头数据无限增长。</summary>
     private const int MaxBufferSize = 4096;
+
     private readonly List<byte> _buffer = new();
 
     /// <summary>追加新收到的数据，超长时丢弃最旧部分以控制内存。</summary>
@@ -39,24 +41,29 @@ public sealed class FrameParser
 
             if (_buffer.Count < 7)
             {
+                // 固定区不足：头部 3 字节 + 类型 + 操作码 + 2 字节长度，等待更多数据。
                 break;
             }
 
+            // 长度区：第 5、6 字节为大端 16 位载荷长度，整帧为 8 字节 + 载荷。
             int payloadLength = (_buffer[5] << 8) | _buffer[6];
             int totalLength = 8 + payloadLength;
             if (totalLength > MaxBufferSize)
             {
+                // 声明的长度异常（远超缓冲上限），丢弃当前帧头重新定位。
                 _buffer.RemoveAt(0);
                 continue;
             }
 
             if (_buffer.Count < totalLength)
             {
+                // 半包：等剩余字节到齐后再解析。
                 break;
             }
 
             if (_buffer[totalLength - 1] != 0xEF)
             {
+                // 帧尾不匹配：帧头可能是载荷里的伪头，跳过 1 字节重找。
                 _buffer.RemoveAt(0);
                 continue;
             }

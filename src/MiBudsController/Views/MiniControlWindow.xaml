@@ -96,13 +96,13 @@
                                             <ColumnDefinition Width="*" />
                                             <ColumnDefinition Width="Auto" />
                                         </Grid.ColumnDefinitions>
-                                        <TextBlock Grid.Column="0" Text="智能降噪" VerticalAlignment="Center" FontSize="13" />
+                                        <TextBlock Grid.Column="0" Text="自适应降噪" VerticalAlignment="Center" FontSize="13" />
                                         <ToggleSwitch
                                             Grid.Column="1"
                                             MinWidth="0"
                                             VerticalAlignment="Center"
-                                            IsEnabled="{x:Bind Noise.IsSmartNoiseEnabled, Mode=OneWay}"
-                                            IsOn="{x:Bind Noise.SmartNoiseCancelling, Mode=TwoWay}" />
+                                            IsEnabled="{x:Bind Noise.IsAdaptiveAncToggleEnabled, Mode=OneWay}"
+                                            IsOn="{x:Bind Noise.AdaptiveAncEnabled, Mode=TwoWay}" />
                                     </Grid>
                                     <TextBlock
                                         Text="{x:Bind Noise.AncLevelText, Mode=OneWay}"

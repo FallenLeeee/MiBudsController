@@ -12,7 +12,7 @@
             <StackPanel Spacing="4">
                 <TextBlock Text="音效设置" Style="{StaticResource TitleTextBlockStyle}" />
                 <TextBlock
-                    Text="可写项仅低延迟；其余为协议未覆盖占位"
+                    Text="本页可写项为低延迟；自适应降噪与手动档位请在「设备」页调节"
                     Style="{StaticResource CaptionTextBlockStyle}"
                     Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
             </StackPanel>

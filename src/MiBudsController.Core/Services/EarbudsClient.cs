@@ -11,24 +11,31 @@ namespace MiBudsController.Core.Services;
 /// </summary>
 public sealed class EarbudsClient : IDisposable
 {
+    /// <summary>等待响应的超时时间。</summary>
     private static readonly TimeSpan ResponseTimeout = TimeSpan.FromSeconds(5);
 
     private readonly BluetoothService _bluetooth = new();
     private readonly LogService _logs;
+
+    /// <summary>发送互斥锁：同一时刻只允许一个写操作。</summary>
     private readonly SemaphoreSlim _sendLock = new(1, 1);
+
+    /// <summary>按序列号登记的待处理请求。</summary>
     private readonly Dictionary<byte, PendingRequest> _pending = new();
+
     private readonly object _pendingLock = new();
     private readonly object _stateLock = new();
     private readonly DeviceSnapshot _snapshot = new();
 
-    private StreamSocket? _socket;
-    private DataWriter? _writer;
-    private CancellationTokenSource? _cts;
-    private Task? _readTask;
-    private byte _seq;
-    private bool _connected;
-    private bool _disconnectRaised;
+    private StreamSocket? _socket;          // 当前会话的套接字
+    private DataWriter? _writer;            // 当前会话的写入器
+    private CancellationTokenSource? _cts;  // 当前会话的取消令牌
+    private Task? _readTask;                // 当前会话的读取循环任务
+    private byte _seq;                      // 序列号计数器
+    private bool _connected;                // 应用层是否已连接
+    private bool _disconnectRaised;         // 本次会话是否已上报过断开
 
+    /// <summary>待处理请求：按序列号登记，用于等待响应；设备主动消息标记 RequireDeviceInitiated。</summary>
     private sealed record PendingRequest(
         byte Opcode,
         TaskCompletionSource<RcspMessage> Completion,
@@ -103,7 +110,7 @@ public sealed class EarbudsClient : IDisposable
             }
             catch (Exception ex)
             {
-                // Some models skip the SAFER+ handshake entirely; continue anyway.
+                // 部分机型完全跳过 SAFER+ 握手，仍继续连接。
                 // 0xF4 等通知可能与请求 seq 撞车，勿把未鉴权当成连接失败。
                 _logs.AddSystem($"[鉴权] 未完成，继续尝试连接：{ex.Message}");
                 Warning?.Invoke($"鉴权未完成，继续尝试连接：{ex.Message}");
@@ -150,7 +157,7 @@ public sealed class EarbudsClient : IDisposable
         }
         catch
         {
-            // ignored
+            // 取消失败可忽略。
         }
 
         try
@@ -159,7 +166,7 @@ public sealed class EarbudsClient : IDisposable
         }
         catch
         {
-            // ignored
+            // 释放失败可忽略。
         }
 
         try
@@ -168,7 +175,7 @@ public sealed class EarbudsClient : IDisposable
         }
         catch
         {
-            // ignored
+            // 释放失败可忽略。
         }
 
         if (readTask is not null)
@@ -179,7 +186,7 @@ public sealed class EarbudsClient : IDisposable
             }
             catch
             {
-                // ignored
+                // 读取任务退出超时也可继续断开流程。
             }
         }
     }
@@ -190,6 +197,43 @@ public sealed class EarbudsClient : IDisposable
     /// <summary>写入一条配置（不等待返回）。</summary>
     public void SetConfig(byte configId, params byte[] values) =>
         SendRequestNoWait(RcspOpcodes.SetConfig, PayloadBuilder.SetConfig(configId, values));
+
+    /// <summary>
+    /// 写入一条配置并等待数据实际发出（不等待设备业务响应）。
+    /// 用于需要保证顺序的操作，例如先关闭自适应降噪再写入手动档位。
+    /// </summary>
+    public async Task SetConfigAsync(byte configId, params byte[] values)
+    {
+        if (!IsConnected)
+        {
+            throw new InvalidOperationException("尚未连接。");
+        }
+
+        await _sendLock.WaitAsync();
+        try
+        {
+            if (!IsConnected)
+            {
+                throw new InvalidOperationException("尚未连接。");
+            }
+
+            byte sequence = _seq++;
+            await WriteAsync(new RcspMessage(
+                RcspMessageType.PhoneRequest,
+                RcspOpcodes.SetConfig,
+                sequence,
+                PayloadBuilder.SetConfig(configId, values)));
+        }
+        catch (Exception ex)
+        {
+            RaiseDisconnected($"发送失败：{ex.Message}");
+            throw;
+        }
+        finally
+        {
+            _sendLock.Release();
+        }
+    }
 
     /// <summary>
     /// 先 SET_CONFIG，稍后延迟 GET_CONFIG 回读同一配置（空间音频校验路径）。
@@ -295,12 +339,14 @@ public sealed class EarbudsClient : IDisposable
         byte[] configIds =
         {
             RcspConfigIds.AudioMode,
-            RcspConfigIds.EffectStrength,
+            RcspConfigIds.Gestures,
+            RcspConfigIds.NoiseCycle,
+            RcspConfigIds.AncLevel,
             RcspConfigIds.SpatialAudioSwitch,
             RcspConfigIds.SpatialAudioBitmap,
+            RcspConfigIds.AdaptiveAnc,
             RcspConfigIds.LowLatency,
             RcspConfigIds.SceneRendering,
-            RcspConfigIds.SmartNoise,
             RcspConfigIds.DolbyAudioSpatialMode,
         };
 
@@ -580,6 +626,8 @@ public sealed class EarbudsClient : IDisposable
                     _snapshot.FirmwareVersion2 = NibbleVersion(entry.Data[2], entry.Data[3]);
                     break;
                 case 0x03 when entry.Data.Length >= 4:
+                    _snapshot.VendorId = (ushort)((entry.Data[0] << 8) | entry.Data[1]);
+                    _snapshot.ProductId = (ushort)((entry.Data[2] << 8) | entry.Data[3]);
                     _snapshot.VidPid = $"VID: 0x{entry.Data[0]:X2}{entry.Data[1]:X2}, PID: 0x{entry.Data[2]:X2}{entry.Data[3]:X2}";
                     break;
                 case 0x07 when entry.Data.Length >= 3:
@@ -638,23 +686,27 @@ public sealed class EarbudsClient : IDisposable
         }
     }
 
-    /// <summary>解析配置通知：EffectStrength 拆成模式与强度，其余原样转发。</summary>
+    /// <summary>
+    /// 解析配置通知：0x0B 的数值本身就是 [降噪模式, 档位]，
+    /// 原样转发的同时同步降噪模式；其余配置直接转发。
+    /// </summary>
     private void ParseNotifyConfig(byte[] payload)
     {
         foreach (TlvEntry entry in TlvParser.Walk(payload, 2))
         {
-            if (entry.Index == RcspConfigIds.EffectStrength && entry.Data.Length >= 2)
+            if (entry.Index == RcspConfigIds.AncLevel && entry.Data.Length >= 2)
             {
-                byte mode = entry.Data[0];
-                byte strength = entry.Data[1];
-                AncModeChanged?.Invoke(mode);
-                byte target = mode == RcspAncModes.NoiseCancelling ? RcspStrengthTargets.Anc : RcspStrengthTargets.Transparency;
-                ConfigChanged?.Invoke(RcspConfigIds.EffectStrength, new[] { target, strength });
-            }
-            else
-            {
+                AncLevelSetting? setting = EarbudsControlCodec.ParseAncLevel(entry.Data);
                 ConfigChanged?.Invoke(entry.Index, entry.Data);
+                if (setting is not null)
+                {
+                    AncModeChanged?.Invoke(setting.Value.Mode);
+                }
+
+                continue;
             }
+
+            ConfigChanged?.Invoke(entry.Index, entry.Data);
         }
     }
 

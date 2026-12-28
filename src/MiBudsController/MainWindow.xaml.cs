@@ -15,13 +15,19 @@ namespace MiBudsController;
 /// </summary>
 public sealed partial class MainWindow : Window
 {
+    /// <summary>默认窗口宽度（1200 像素）。</summary>
     private const int DefaultWidth = 1200;
+
+    /// <summary>默认窗口高度（900 像素）。</summary>
     private const int DefaultHeight = 900;
 
-    // DWMWA_SYSTEMBACKDROP_TYPE = 38; DWMSBT_MAINWINDOW = 2 (Mica)
+    // DWMWA_SYSTEMBACKDROP_TYPE = 38（DWM 系统背景类型属性）；DWMSBT_MAINWINDOW = 2（Mica 主窗口）。
     private const int DwmwaSystemBackdropType = 38;
     private const int DwmsbtMainWindow = 2;
 
+    /// <summary>
+    /// DWM 属性设置接口：用于给窗口应用 Mica 系统背景。
+    /// </summary>
     [DllImport("dwmapi.dll", PreserveSig = true)]
     private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int attrValue, int attrSize);
 
@@ -86,7 +92,7 @@ public sealed partial class MainWindow : Window
         }
         catch
         {
-            // Window may not be fully initialized yet.
+            // 窗口可能尚未完全初始化，忽略。
         }
     }
 
@@ -99,7 +105,7 @@ public sealed partial class MainWindow : Window
         }
         catch
         {
-            // Some hosts reject early Resize; default OS size still works.
+            // 某些宿主机拒绝早期 Resize，系统默认尺寸仍然可用。
         }
     }
 
@@ -137,6 +143,7 @@ public sealed partial class MainWindow : Window
         // “More” 为历史遗留标签，与设置页合并处理。
         NavigationViewItem? item = tag switch
         {
+            "Gesture" => GestureItem,
             "Spatial" => SpatialItem,
             "Sound" => SoundItem,
             "Settings" or "More" => SettingsItem,
@@ -146,6 +153,7 @@ public sealed partial class MainWindow : Window
         NavView.SelectedItem = item;
         Type page = tag switch
         {
+            "Gesture" => typeof(Views.GesturePage),
             "Spatial" => typeof(Views.SpatialPage),
             "Sound" => typeof(Views.SoundEffectsPage),
             "Settings" or "More" => typeof(Views.SettingsPage),
@@ -228,6 +236,7 @@ public sealed partial class MainWindow : Window
         }
     }
 
+    /// <summary>把根网格、标题栏、导航与框架背景全部置空，露出 Mica 背景。</summary>
     private void MakeChromeTransparentForMica()
     {
         RootGrid.Background = null;
@@ -247,6 +256,10 @@ public sealed partial class MainWindow : Window
         }
     }
 
+    /// <summary>
+    /// 激活事件回调：重新尝试 DWM Mica（未打包场景下背景在 Show 后才生效），
+    /// 失败则回退到 SystemBackdrop。
+    /// </summary>
     private void OnWindowActivatedApplyBackdrop(object sender, WindowActivatedEventArgs args)
     {
         if (TryApplyMicaDwm())
@@ -265,10 +278,11 @@ public sealed partial class MainWindow : Window
         }
         catch
         {
-            // Ignore.
+            // 忽略。
         }
     }
 
+    /// <summary>导航选中变化时按 Tag 切换到对应页面。</summary>
     private void NavView_SelectionChanged(NavigationView sender, NavigationViewSelectionChangedEventArgs args)
     {
         if (args.SelectedItem is not NavigationViewItem { Tag: string tag })

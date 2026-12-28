@@ -7,8 +7,13 @@ namespace MiBudsController.Core.Services;
 /// <summary>日志方向：发送、接收、系统消息。</summary>
 public enum LogDirection
 {
+    /// <summary>手机发送给耳机的数据。</summary>
     Tx,
+
+    /// <summary>耳机返回给手机的数据。</summary>
     Rx,
+
+    /// <summary>系统级事件（扫描、连接、鉴权等）。</summary>
     System,
 }
 
@@ -36,8 +41,13 @@ public sealed record LogEntry(DateTimeOffset Timestamp, LogDirection Direction, 
 /// </summary>
 public sealed class LogService
 {
+    /// <summary>会话缓冲与磁盘写入共用的线程锁。</summary>
     private static readonly object FileLock = new();
+
+    /// <summary>协议日志目录（LocalApplicationData\MiBudsController\logs）。</summary>
     private readonly string _logDirectory;
+
+    /// <summary>当前会话的内存日志缓冲（上限 512KB，超出丢弃最早内容）。</summary>
     private readonly StringBuilder _sessionBuffer = new();
 
     public LogService()
@@ -48,6 +58,7 @@ public sealed class LogService
             "logs");
     }
 
+    /// <summary>新日志条目加入时触发（UI 层据此刷新列表）。</summary>
     public event Action<LogEntry>? EntryAdded;
 
     /// <summary>调试模式开启后才会把日志记入内存/UI。默认 false。</summary>
@@ -56,6 +67,7 @@ public sealed class LogService
     /// <summary>日志页手动开始记录后才写磁盘。默认 false，不随设置持久化。</summary>
     public bool IsDiskLogEnabled { get; set; }
 
+    /// <summary>日志文件所在目录（LocalApplicationData 下的 MiBudsController\logs）。</summary>
     public string LogDirectory => _logDirectory;
 
     /// <summary>今天的协议日志文件路径。</summary>
@@ -158,7 +170,7 @@ public sealed class LogService
         }
         catch
         {
-            // Disk logging must never break protocol collection.
+            // 磁盘写入失败绝不能中断协议采集，静默跳过。
         }
     }
 }

@@ -73,7 +73,7 @@ public sealed class AppSettings
         }
         catch
         {
-            // Corrupt settings should never block startup.
+            // 设置文件损坏时不得阻塞启动，静默忽略即可。
         }
     }
 
@@ -86,7 +86,7 @@ public sealed class AppSettings
         }
         catch
         {
-            // Settings persistence is best-effort.
+            // 设置持久化是尽力而为的，写盘失败不影响本次使用。
         }
     }
 }

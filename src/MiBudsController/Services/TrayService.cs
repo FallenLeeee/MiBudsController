@@ -9,36 +9,37 @@ namespace MiBudsController.Services;
 /// </summary>
 public sealed class TrayService : IDisposable
 {
-    private const uint WmLButtonUp = 0x0202;
-    private const uint WmRButtonUp = 0x0205;
-    private const uint WmLButtonDblClk = 0x0203;
-    private const uint WmCommand = 0x0111;
-    private const uint WmDestroy = 0x0002;
-    private const uint NimAdd = 0x0000;
-    private const uint NimModify = 0x0001;
-    private const uint NimDelete = 0x0002;
-    private const uint NifMessage = 0x0001;
-    private const uint NifIcon = 0x0002;
-    private const uint NifTip = 0x0004;
-    private const uint TpmRightButton = 0x0002;
-    private const uint TpmBottomAlign = 0x0020;
-    private const uint MfString = 0x0000;
-    private const uint MfSeparator = 0x0800;
-    private const int CmdOpenMain = 2001;
-    private const int CmdOpenMini = 2002;
-    private const int CmdExit = 2003;
-    private static readonly IntPtr HwndMessage = new(-3);
-    private const uint WmAppTray = 0x8001;
+    // —— Win32 消息与托盘常量 ——
+    private const uint WmLButtonUp = 0x0202;      // 鼠标左键抬起
+    private const uint WmRButtonUp = 0x0205;      // 鼠标右键抬起
+    private const uint WmLButtonDblClk = 0x0203;  // 鼠标左键双击
+    private const uint WmCommand = 0x0111;        // 菜单命令
+    private const uint WmDestroy = 0x0002;        // 窗口销毁
+    private const uint NimAdd = 0x0000;           // Shell_NotifyIcon：添加图标
+    private const uint NimModify = 0x0001;        // Shell_NotifyIcon：修改图标
+    private const uint NimDelete = 0x0002;        // Shell_NotifyIcon：删除图标
+    private const uint NifMessage = 0x0001;       // 回调消息标志
+    private const uint NifIcon = 0x0002;          // 图标标志
+    private const uint NifTip = 0x0004;           // 提示文字标志
+    private const uint TpmRightButton = 0x0002;   // 菜单右对齐弹出
+    private const uint TpmBottomAlign = 0x0020;   // 菜单底部对齐弹出
+    private const uint MfString = 0x0000;         // 菜单项为字符串
+    private const uint MfSeparator = 0x0800;      // 菜单分隔线
+    private const int CmdOpenMain = 2001;         // “打开主界面”菜单命令 ID
+    private const int CmdOpenMini = 2002;         // “迷你面板”菜单命令 ID
+    private const int CmdExit = 2003;             // “退出”菜单命令 ID
+    private static readonly IntPtr HwndMessage = new(-3); // HWND_MESSAGE：消息专用窗口
+    private const uint WmAppTray = 0x8001;        // 自定义托盘回调消息
 
     private readonly DispatcherQueue _dispatcher;
     private readonly object _gate = new();
-    private IntPtr _hwnd;
-    private IntPtr _icon;
-    private bool _added;
-    private bool _disposed;
-    private long _lastToggleTick;
-    private NativeMethods.WndProc? _wndProcKeepAlive;
-    private NOTIFYICONDATA _data;
+    private IntPtr _hwnd;              // 托盘消息窗口句柄
+    private IntPtr _icon;              // 托盘图标句柄
+    private bool _added;               // 图标是否已通过 Shell_NotifyIcon 添加
+    private bool _disposed;            // 是否已释放
+    private long _lastToggleTick;      // 上次切换时间戳（去抖用）
+    private NativeMethods.WndProc? _wndProcKeepAlive; // 持有委托引用防止被 GC 回收
+    private NOTIFYICONDATA _data;      // 托盘数据结构
 
     /// <summary>创建托盘服务，注入用于回传界面事件的 UI 调度队列。</summary>
     public TrayService(DispatcherQueue dispatcher)
@@ -268,10 +269,11 @@ public sealed class TrayService : IDisposable
 
     private static class NativeMethods
     {
-        public const uint ImageIcon = 1;
-        public const uint LrLoadFromFile = 0x0010;
-        public const uint LrDefaultSize = 0x0040;
-        public const uint LrShared = 0x8000;
+        // —— 图标加载标志 ——
+        public const uint ImageIcon = 1;          // 图片类型：图标
+        public const uint LrLoadFromFile = 0x0010; // 从文件加载
+        public const uint LrDefaultSize = 0x0040;  // 使用系统默认尺寸
+        public const uint LrShared = 0x8000;       // 共享加载，可被多次使用
 
         public delegate IntPtr WndProc(IntPtr hWnd, uint msg, IntPtr wParam, IntPtr lParam);
 

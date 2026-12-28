@@ -1,0 +1,173 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<Page
+    x:Class="MiBudsController.Views.GesturePage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:vm="using:MiBudsController.ViewModels"
+    Background="Transparent"
+    mc:Ignorable="d">
+    <ScrollViewer Background="Transparent" VerticalScrollBarVisibility="Auto" HorizontalScrollMode="Disabled">
+        <StackPanel
+            Padding="20,16,20,28"
+            MaxWidth="760"
+            HorizontalAlignment="Left"
+            Spacing="16">
+            <StackPanel Spacing="4">
+                <TextBlock Text="触控手势" Style="{StaticResource TitleTextBlockStyle}" />
+                <TextBlock
+                    Text="自定义左右耳触控动作，以及长按时循环切换的降噪模式。"
+                    Style="{StaticResource CaptionTextBlockStyle}"
+                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                    TextWrapping="Wrap" />
+            </StackPanel>
+
+            <Border Style="{StaticResource SettingsCardBorderStyle}">
+                <StackPanel Spacing="12">
+                    <StackPanel Spacing="2">
+                        <TextBlock Text="触控动作" Style="{StaticResource SubtitleTextBlockStyle}" />
+                        <TextBlock
+                            Text="{x:Bind Vm.GestureStatusText, Mode=OneWay}"
+                            Style="{StaticResource CaptionTextBlockStyle}"
+                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                            TextWrapping="Wrap" />
+                    </StackPanel>
+
+                    <Grid ColumnSpacing="12" Margin="0,4,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="72" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock
+                            Grid.Column="0"
+                            Text="手势"
+                            Style="{StaticResource CaptionTextBlockStyle}"
+                            Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                        <TextBlock
+                            Grid.Column="1"
+                            Text="左耳"
+                            Style="{StaticResource CaptionTextBlockStyle}"
+                            Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                        <TextBlock
+                            Grid.Column="2"
+                            Text="右耳"
+                            Style="{StaticResource CaptionTextBlockStyle}"
+                            Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                    </Grid>
+
+                    <ItemsControl ItemsSource="{x:Bind Vm.Rows}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:GestureRowViewModel">
+                                <Grid ColumnSpacing="12" Margin="0,0,0,12">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="72" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock
+                                        Grid.Column="0"
+                                        VerticalAlignment="Center"
+                                        Text="{x:Bind Label}"
+                                        Style="{StaticResource BodyStrongTextBlockStyle}" />
+                                    <StackPanel Grid.Column="1" Spacing="3">
+                                        <ComboBox
+                                            HorizontalAlignment="Stretch"
+                                            MinHeight="36"
+                                            ItemsSource="{x:Bind Options}"
+                                            DisplayMemberPath="Label"
+                                            PlaceholderText="请选择动作"
+                                            SelectedItem="{x:Bind LeftAction, Mode=TwoWay}"
+                                            IsEnabled="{x:Bind IsEnabled, Mode=OneWay}" />
+                                        <TextBlock
+                                            Text="{x:Bind LeftNotice, Mode=OneWay}"
+                                            Style="{StaticResource CaptionTextBlockStyle}"
+                                            Foreground="{ThemeResource SystemFillColorCautionBrush}"
+                                            TextWrapping="Wrap" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2" Spacing="3">
+                                        <ComboBox
+                                            HorizontalAlignment="Stretch"
+                                            MinHeight="36"
+                                            ItemsSource="{x:Bind Options}"
+                                            DisplayMemberPath="Label"
+                                            PlaceholderText="请选择动作"
+                                            SelectedItem="{x:Bind RightAction, Mode=TwoWay}"
+                                            IsEnabled="{x:Bind IsEnabled, Mode=OneWay}" />
+                                        <TextBlock
+                                            Text="{x:Bind RightNotice, Mode=OneWay}"
+                                            Style="{StaticResource CaptionTextBlockStyle}"
+                                            Foreground="{ThemeResource SystemFillColorCautionBrush}"
+                                            TextWrapping="Wrap" />
+                                    </StackPanel>
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <TextBlock
+                        Text="滑动仅支持“调节音量 / 无动作”。若某一项留空，表示耳机当前动作不在可选范围内，重新选择即可覆盖；未读取到有效配置时无法修改。"
+                        Style="{StaticResource CaptionTextBlockStyle}"
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                        TextWrapping="Wrap" />
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource SettingsCardBorderStyle}">
+                <StackPanel Spacing="12">
+                    <StackPanel Spacing="2">
+                        <TextBlock Text="长按降噪循环" Style="{StaticResource SubtitleTextBlockStyle}" />
+                        <TextBlock
+                            Text="{x:Bind Vm.NoiseCycleStatusText, Mode=OneWay}"
+                            Style="{StaticResource CaptionTextBlockStyle}"
+                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                            TextWrapping="Wrap" />
+                    </StackPanel>
+
+                    <StackPanel Spacing="6">
+                        <TextBlock Text="左耳" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <CheckBox
+                                Content="关闭"
+                                IsChecked="{x:Bind Vm.LeftOffInCycle, Mode=TwoWay}"
+                                IsEnabled="{x:Bind Vm.CanEditNoiseCycle, Mode=OneWay}" />
+                            <CheckBox
+                                Content="降噪"
+                                IsChecked="{x:Bind Vm.LeftNoiseCancellingInCycle, Mode=TwoWay}"
+                                IsEnabled="{x:Bind Vm.CanEditNoiseCycle, Mode=OneWay}" />
+                            <CheckBox
+                                Content="通透"
+                                IsChecked="{x:Bind Vm.LeftTransparencyInCycle, Mode=TwoWay}"
+                                IsEnabled="{x:Bind Vm.CanEditNoiseCycle, Mode=OneWay}" />
+                        </StackPanel>
+                    </StackPanel>
+
+                    <StackPanel Spacing="6">
+                        <TextBlock Text="右耳" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <CheckBox
+                                Content="关闭"
+                                IsChecked="{x:Bind Vm.RightOffInCycle, Mode=TwoWay}"
+                                IsEnabled="{x:Bind Vm.CanEditNoiseCycle, Mode=OneWay}" />
+                            <CheckBox
+                                Content="降噪"
+                                IsChecked="{x:Bind Vm.RightNoiseCancellingInCycle, Mode=TwoWay}"
+                                IsEnabled="{x:Bind Vm.CanEditNoiseCycle, Mode=OneWay}" />
+                            <CheckBox
+                                Content="通透"
+                                IsChecked="{x:Bind Vm.RightTransparencyInCycle, Mode=TwoWay}"
+                                IsEnabled="{x:Bind Vm.CanEditNoiseCycle, Mode=OneWay}" />
+                        </StackPanel>
+                    </StackPanel>
+
+                    <TextBlock
+                        Text="每侧至少勾选两种模式。需要更换组合时，请先勾选要加入的模式，再取消不再需要的模式。"
+                        Style="{StaticResource CaptionTextBlockStyle}"
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                        TextWrapping="Wrap" />
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</Page>

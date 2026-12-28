@@ -6,6 +6,8 @@ namespace MiBudsController.Core.Protocol;
 /// </summary>
 public sealed class RcspMessage
 {
+    // 帧格式：3 字节头(0xFE 0xDC 0xBA) + 类型 + 操作码 + 2 字节长度 + 序列号 + 载荷 + 尾(0xEF)。
+    // 固定区 7 字节（头 3 + 类型 1 + 操作码 1 + 长度 2）；响应方向比请求方向多带 1 字节 0x00 占位。
     private const byte Header0 = 0xFE;
     private const byte Header1 = 0xDC;
     private const byte Header2 = 0xBA;
@@ -38,6 +40,7 @@ public sealed class RcspMessage
     public byte[] Encode()
     {
         bool isRequest = Type.IsRequest();
+        // 载荷长度：请求方向载荷前只有 1 字节序列号，响应方向多 1 字节 0x00 占位。
         int payloadLength = Payload.Length + (isRequest ? 1 : 2);
         var frame = new byte[8 + payloadLength];
         frame[0] = Header0;
@@ -51,6 +54,7 @@ public sealed class RcspMessage
         int offset = 7;
         if (!isRequest)
         {
+            // 响应方向在序列号前补一个 0x00，与协议格式对齐。
             frame[offset++] = 0x00;
         }
 
@@ -86,6 +90,7 @@ public sealed class RcspMessage
             throw new ArgumentException("Frame length does not match declared payload length.", nameof(frame));
         }
 
+        // 载荷区起点：固定区 7 字节之后，请求方向跳过 1 字节序列号，响应方向再跳过 1 字节 0x00。
         int payloadOffset = 7 + (isRequest ? 1 : 2);
         byte sequence = frame[payloadOffset - 1];
         byte[] payload = frame[payloadOffset..^1].ToArray();

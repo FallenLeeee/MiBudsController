@@ -15,20 +15,25 @@ public static class TlvParser
     {
         var entries = new List<TlvEntry>();
         int i = 0;
+
+        // 每项结构：[长度][可选附加字节][索引][数据...]，长度含索引与数据（不含自身长度字节）。
         while (i + 1 < payload.Length)
         {
+            // 长度须至少覆盖索引字节（+1 表示连个末端哨兵都没有），否则视为流结束。
             int length = payload[i];
             if (length <= indexOffset)
             {
                 break;
             }
 
+            // 索引字节位置越界则停止解析，避免越界读。
             int indexPosition = i + indexOffset;
             if (indexPosition >= payload.Length)
             {
                 break;
             }
 
+            // 数据区为索引之后的部分；不足一个完整项时停止。
             int dataStart = indexPosition + 1;
             int dataLength = length - indexOffset;
             if (dataStart + dataLength > payload.Length)
@@ -37,6 +42,7 @@ public static class TlvParser
             }
 
             entries.Add(new TlvEntry(payload[indexPosition], payload.Slice(dataStart, dataLength).ToArray()));
+            // 跳至下一项：长度字节占 1 字节，其后共 length 字节。
             i += length + 1;
         }
 

@@ -8,15 +8,20 @@ namespace MiBudsController.Core.Protocol;
 /// </summary>
 public sealed class SaferPlus
 {
+    /// <summary>混算位模式：决定每个字节位置用异或(XOR)还是加法(+)。</summary>
     private const int Pattern = 0x9999;
+
+    /// <summary>分组大小：128 位密钥对应 16 字节分组。</summary>
     private const int BlockSize = 16;
 
+    /// <summary>固定明文序列：用于生成鉴权响应（Challenge Response）。</summary>
     private static readonly byte[] Sequence =
     {
         0x11, 0x22, 0x33, 0x33, 0x22, 0x11, 0x11, 0x22,
         0x33, 0x33, 0x22, 0x11, 0x11, 0x22, 0x33, 0x33,
     };
 
+    /// <summary>SAFER+ 线性变换使用的 16x16 系数矩阵（GF(257) 算术）。</summary>
     private static readonly int[][] Coefficients =
     {
         new[] { 2, 1, 1, 1, 4, 2, 1, 1, 2, 2, 4, 2, 4, 4, 16, 8 },
@@ -37,8 +42,13 @@ public sealed class SaferPlus
         new[] { 4, 2, 1, 1, 2, 1, 1, 1, 2, 1, 1, 1, 8, 4, 2, 2 },
     };
 
+    /// <summary>轮密钥偏置矩阵（16 行 x 16 字节，每轮密钥用一行叠加）。</summary>
     private readonly byte[][] _biasMatrix = new byte[16][];
+
+    /// <summary>GF(257) 指数表：45^i，用于查表乘法代换。</summary>
     private readonly byte[] _expTab = new byte[256];
+
+    /// <summary>GF(257) 对数表：配合指数表做快速乘法。</summary>
     private readonly byte[] _logTab = new byte[256];
 
     /// <summary>构造时生成偏置矩阵、指数表和对数表，供加解密使用。</summary>

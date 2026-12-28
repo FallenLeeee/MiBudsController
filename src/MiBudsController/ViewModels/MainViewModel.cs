@@ -16,6 +16,7 @@ namespace MiBudsController.ViewModels;
 /// </summary>
 public partial class MainViewModel : ObservableObject
 {
+    /// <summary>设置存储中“上次成功连接的设备 ID”的键名。</summary>
     private const string LastDeviceKey = "LastDeviceId";
 
     /// <summary>连接广播后延迟扫描的间隔，避免系统尚未建连完成就扫到空列表。</summary>
@@ -32,14 +33,14 @@ public partial class MainViewModel : ObservableObject
     private readonly AppSettings _settings;
     private readonly LogService _logs;
     private readonly DispatcherQueue _dispatcher;
-    private string? _lastDeviceId;
-    private DeviceWatcher? _watcher;
-    private bool _watcherStarted;
-    private bool _initialized;
-    private bool _verifying;
-    private string? _attachedDeviceId;
-    private CancellationTokenSource? _broadcastRescanCts;
-    private DispatcherQueueTimer? _batteryPollTimer;
+    private string? _lastDeviceId;                    // 上次成功连接的设备 ID（用于自动重连）
+    private DeviceWatcher? _watcher;                  // 系统蓝牙连接监视器
+    private bool _watcherStarted;                     // 监视器是否已启动
+    private bool _initialized;                        // 是否已初始化（防重复）
+    private bool _verifying;                          // 是否正在校验连接（防并发）
+    private string? _attachedDeviceId;                // 当前接入的设备 ID
+    private CancellationTokenSource? _broadcastRescanCts; // 广播触发的延迟重扫计时
+    private DispatcherQueueTimer? _batteryPollTimer;  // 主界面前台电量轮询计时器
 
     /// <summary>
     /// 构造时绑定客户端与蓝牙服务事件，并把所有回调切回 UI 线程；
@@ -617,7 +618,7 @@ public partial class MainViewModel : ObservableObject
         }
         catch
         {
-            // ScanDevicesAsync already reports errors to the UI.
+            // ScanDevicesAsync 内部已把错误上报到界面，这里无需重复处理。
         }
     }
 
@@ -677,7 +678,7 @@ public partial class MainViewModel : ObservableObject
             }
             catch
             {
-                // Keep retrying until the attempt budget is used up.
+                // 继续重试直到用尽次数预算。
             }
         }
     }

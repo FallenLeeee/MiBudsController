@@ -30,12 +30,12 @@ public partial class App : Application
         try
         {
             _window = new MainWindow();
-            // Auto-scan already-connected Bluetooth earbuds at launch (no Connect button).
+            // 启动时自动扫描已连接的蓝牙耳机（应用没有“连接”按钮）。
             _ = AppState.Main.InitializeAsync();
             bool minimize = AppState.ShouldStartMinimized();
             if (minimize && AppState.Tray is not null)
             {
-                // Keep process + tray alive; main window stays hidden until opened.
+                // 保持进程与托盘图标存活；主窗口保持隐藏，待用户打开。
                 AppState.MainAppWindow?.AppWindow.Hide();
             }
             else
@@ -68,7 +68,7 @@ public partial class App : Application
         }
         catch
         {
-            // Logging must never mask the original failure.
+            // 日志写入本身失败时不再抛出，避免掩盖原始故障。
         }
     }
 }

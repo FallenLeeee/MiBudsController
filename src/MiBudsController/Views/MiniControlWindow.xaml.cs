@@ -23,36 +23,65 @@ namespace MiBudsController.Views;
 /// </summary>
 public sealed partial class MiniControlWindow : Window
 {
-    private const int GwlStyle = -16;
-    private const int GwlExStyle = -20;
-    private const int WsCaption = 0x00C00000;
-    private const int WsThickFrame = 0x00040000;
-    private const int WsExToolWindow = 0x00000080;
-    private const uint SwpNoSize = 0x0001;
-    private const uint SwpNoMove = 0x0002;
-    private const uint SwpNoZOrder = 0x0004;
-    private const uint SwpFrameChanged = 0x0020;
+    // —— Win32 窗口样式常量 ——
+    private const int GwlStyle = -16;              // GetWindowLong：窗口样式
+    private const int GwlExStyle = -20;            // GetWindowLong：扩展样式
+    private const int WsCaption = 0x00C00000;      // 标题栏样式
+    private const int WsThickFrame = 0x00040000;   // 可调整边框样式
+    private const int WsExToolWindow = 0x00000080; // 工具窗口（不显示在任务栏）
+    private const uint SwpNoSize = 0x0001;         // SetWindowPos：不改变尺寸
+    private const uint SwpNoMove = 0x0002;         // SetWindowPos：不改变位置
+    private const uint SwpNoZOrder = 0x0004;       // SetWindowPos：不改变 Z 序
+    private const uint SwpFrameChanged = 0x0020;   // SetWindowPos：强制重绘边框
 
+    /// <summary>面板宽度（像素）。</summary>
     private const int PanelWidth = 340;
+
+    /// <summary>面板高度（像素）。</summary>
     private const int PanelHeight = 560;
+
+    /// <summary>指针离开后的延迟隐藏时间（毫秒）。</summary>
     private const int LeaveHideDelayMs = 500;
+
+    /// <summary>无操作时的空闲隐藏时间（毫秒）。</summary>
     private const int IdleHideDelayMs = 5000;
+
+    /// <summary>打开动画的位移距离（像素，向上）。</summary>
     private const float OpenRiseDip = 36f;
+
+    /// <summary>打开动画时长（毫秒）。</summary>
     private const int OpenDurationMs = 280;
+
+    /// <summary>关闭动画时长（毫秒）。</summary>
     private const int CloseDurationMs = 280;
 
-    private const int DwmwaWindowCornerPreference = 33;
-    private const int DwmwcpRound = 2;
+    // —— DWM 圆角常量 ——
+    private const int DwmwaWindowCornerPreference = 33; // 窗口圆角偏好属性
+    private const int DwmwcpRound = 2;                  // 圆角值：圆角
 
+    /// <summary>通过 DWM 设置窗口属性（此处用于圆角）。</summary>
     [DllImport("dwmapi.dll", PreserveSig = true)]
     private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int attrValue, int attrSize);
 
+    /// <summary>指针离开面板后的延迟隐藏计时器。</summary>
     private readonly DispatcherTimer _leaveHideTimer;
+
+    /// <summary>面板无操作时的空闲隐藏计时器。</summary>
     private readonly DispatcherTimer _idleHideTimer;
+
+    /// <summary>关闭动画兜底计时器（防止动画完成事件丢失导致面板不收起）。</summary>
     private DispatcherTimer? _closeEndTimer;
+
+    /// <summary>当前淡入/淡出 Storyboard，用于停止上一段动画。</summary>
     private Storyboard? _fadeSb;
+
+    /// <summary>指针是否曾进入面板（进入前离开不应触发隐藏）。</summary>
     private bool _pointerHasBeenInside;
+
+    /// <summary>是否正在播放关闭动画。</summary>
     private bool _isHiding;
+
+    /// <summary>动画版本号：新的打开/关闭会递增，旧动画回调据此失效。</summary>
     private int _animVersion;
 
     /// <summary>
@@ -77,7 +106,7 @@ public sealed partial class MiniControlWindow : Window
         ApplyRoundedWindowCorners();
         ExtendContentIntoTitleBar();
 
-        // Keep flyout dark like the main app, even if OS is in light theme.
+        // 与主应用保持一致，强制面板内容使用深色主题（即使系统处于浅色主题）。
         if (Content is FrameworkElement contentFe)
         {
             contentFe.RequestedTheme = ElementTheme.Dark;
@@ -152,7 +181,7 @@ public sealed partial class MiniControlWindow : Window
         }
         catch
         {
-            // Window may already be visible.
+            // 窗口可能已经显示，忽略。
         }
 
         Activate();
@@ -309,7 +338,7 @@ public sealed partial class MiniControlWindow : Window
         }
         catch
         {
-            // Already hidden.
+            // 窗口已隐藏，忽略。
         }
 
         var visual = ElementCompositionPreview.GetElementVisual(RootGrid);
@@ -337,7 +366,7 @@ public sealed partial class MiniControlWindow : Window
         }
         catch
         {
-            // Optional API.
+            // 可选 API，不可用时忽略。
         }
     }
 
@@ -351,7 +380,7 @@ public sealed partial class MiniControlWindow : Window
         }
         catch
         {
-            // Visual may not be ready yet.
+            // Visual 可能尚未就绪，忽略。
         }
     }
 
@@ -424,7 +453,7 @@ public sealed partial class MiniControlWindow : Window
         }
         catch
         {
-            // Best effort.
+            // 尽力而为，失败不影响面板显示。
         }
     }
 
@@ -499,12 +528,12 @@ public sealed partial class MiniControlWindow : Window
             }
             catch
             {
-                // Older App SDK may not expose PreferredHeightOption.
+                // 旧版 App SDK 可能不提供 PreferredHeightOption，忽略。
             }
         }
         catch
         {
-            // Customization unsupported — borderless style still applies.
+            // 不支持标题栏自定义——无边框样式依然生效。
         }
     }
 
@@ -660,6 +689,7 @@ public sealed partial class MiniControlWindow : Window
         }
     }
 
+    /// <summary>Win32 窗口矩形（屏幕坐标）。</summary>
     [StructLayout(LayoutKind.Sequential)]
     private struct RECT
     {
@@ -669,6 +699,7 @@ public sealed partial class MiniControlWindow : Window
         public int Bottom;
     }
 
+    /// <summary>Win32 屏幕坐标点。</summary>
     [StructLayout(LayoutKind.Sequential)]
     private struct POINT
     {

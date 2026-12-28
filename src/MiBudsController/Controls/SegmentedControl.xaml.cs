@@ -57,6 +57,7 @@ public sealed partial class SegmentedControl : UserControl
         set => SetValue(SelectedOptionProperty, value);
     }
 
+    /// <summary>当前是否允许用户点击选项（false 时整体置灰）。</summary>
     public bool IsItemsEnabled
     {
         get => (bool)GetValue(IsItemsEnabledProperty);
