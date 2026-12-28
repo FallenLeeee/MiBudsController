@@ -317,7 +317,7 @@
                                 Foreground="{ThemeResource SystemFillColorCautionBrush}" />
                             <TextBlock
                                 Grid.Column="1"
-                                Text="定位提示音音量很大，请先摘下耳机，以免损伤听力。响铃 30 秒后会自动停止，也可随时手动停止。"
+                                Text="定位提示音音量很大，请勿在佩戴时使用，以免损伤听力。响铃 30 秒后会自动停止，也可随时手动停止。"
                                 Style="{StaticResource CaptionTextBlockStyle}"
                                 TextWrapping="Wrap" />
                         </Grid>

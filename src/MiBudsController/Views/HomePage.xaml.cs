@@ -84,7 +84,7 @@ public sealed partial class HomePage : Page
             XamlRoot = XamlRoot,
             Title = "开始查找耳机？",
             Content = $"将让{FindEarbudsViewModel.GetSideLabel(side)}播放耳机内置定位提示音。"
-                + "提示音音量很大，请先摘下耳机，以免损伤听力。\n\n"
+                + "提示音音量很大，请勿在佩戴时使用，以免损伤听力。\n\n"
                 + "响铃会在 30 秒后自动停止，也可以随时点击“停止响铃”。确认现在开始？",
             PrimaryButtonText = "开始响铃",
             CloseButtonText = "取消",

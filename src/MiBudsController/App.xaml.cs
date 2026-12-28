@@ -29,6 +29,15 @@ public partial class App : Application
     {
         try
         {
+            // 启动时清理旧版本遗留的开机自启项；若已清理，同步关闭自启开关，
+            // 避免界面显示“已开启”但实际注册表项已被删除。用户可再次开启以注册当前版本。
+            string? removedLegacyAutoStart = Services.AutoStartService.RemoveLegacyAutoStartEntry();
+            if (removedLegacyAutoStart is not null)
+            {
+                AppState.SettingsVm.AutoStart = false;
+                AppState.Logs.AddSystem($"[自启] 已移除旧版本的开机自启项：{removedLegacyAutoStart}");
+            }
+
             _window = new MainWindow();
             // 启动时自动扫描已连接的蓝牙耳机（应用没有“连接”按钮）。
             _ = AppState.Main.InitializeAsync();

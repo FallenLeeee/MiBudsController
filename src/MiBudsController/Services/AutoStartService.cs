@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using Microsoft.Win32;
+using MiBudsController.Core.Services;
 
 namespace MiBudsController.Services;
 
@@ -51,6 +52,35 @@ public static class AutoStartService
         catch
         {
             return false;
+        }
+    }
+
+    /// <summary>
+    /// 启动时清理旧版本遗留的自启项：若 Run 下的 MiBudsController 指向另一个
+    /// MiBudsController.exe（包括已不存在的旧目录），删除该值并返回被移除的旧路径；
+    /// 当前版本自己注册的自启项会被保留。失败或无需清理时返回 null。
+    /// </summary>
+    public static string? RemoveLegacyAutoStartEntry()
+    {
+        try
+        {
+            string currentPath = GetExecutablePath();
+            using RegistryKey? key = Registry.CurrentUser.OpenSubKey(RunKeyPath, writable: true);
+            string? registeredCommand = key?.GetValue(ValueName) as string;
+            if (key is null
+                || registeredCommand is null
+                || !AutoStartCommand.IsLegacyRegistration(registeredCommand, currentPath))
+            {
+                return null;
+            }
+
+            string? legacyPath = AutoStartCommand.GetExecutablePath(registeredCommand);
+            key.DeleteValue(ValueName, throwOnMissingValue: false);
+            return legacyPath;
+        }
+        catch
+        {
+            return null;
         }
     }
 
