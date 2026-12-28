@@ -16,6 +16,13 @@ public static class AutoStartService
     /// <summary>本应用在注册表中的启动项名称。</summary>
     private const string ValueName = "MiBudsController";
 
+    /// <summary>Windows“启动应用”开关（任务管理器 / 设置中的启用禁用状态）。</summary>
+    private const string StartupApprovedRunKeyPath =
+        @"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run";
+
+    private const byte StartupEnabledMarker = 0x02;
+    private const byte StartupDisabledMarker = 0x03;
+
     /// <summary>取得当前可执行文件路径，多个来源都失败时回退到基目录下的 exe。</summary>
     public static string GetExecutablePath()
     {
@@ -41,13 +48,27 @@ public static class AutoStartService
         return Path.Combine(AppContext.BaseDirectory, "MiBudsController.exe");
     }
 
-    /// <summary>检查自启注册表项当前是否存在。</summary>
+    /// <summary>
+    /// 启动项是否已注册且处于启用状态：Run 项存在，且 StartupApproved 没有将其禁用。
+    /// StartupApproved 值不存在表示 Windows 默认启用。
+    /// </summary>
     public static bool IsEnabled()
     {
         try
         {
             using RegistryKey? key = Registry.CurrentUser.OpenSubKey(RunKeyPath, writable: false);
-            return key?.GetValue(ValueName) is not null;
+            if (key?.GetValue(ValueName) is not string command || string.IsNullOrWhiteSpace(command))
+            {
+                return false;
+            }
+
+            using RegistryKey? approved = Registry.CurrentUser.OpenSubKey(StartupApprovedRunKeyPath, writable: false);
+            if (approved?.GetValue(ValueName) is not byte[] state || state.Length == 0)
+            {
+                return true;
+            }
+
+            return state[0] == StartupEnabledMarker;
         }
         catch
         {
@@ -56,11 +77,12 @@ public static class AutoStartService
     }
 
     /// <summary>
-    /// 启动时清理旧版本遗留的自启项：若 Run 下的 MiBudsController 指向另一个
-    /// MiBudsController.exe（包括已不存在的旧目录），删除该值并返回被移除的旧路径；
-    /// 当前版本自己注册的自启项会被保留。失败或无需清理时返回 null。
+    /// 启动时检查遗留自启项：仅当 Run 下存在 MiBudsController 项、且其可执行文件
+    /// 所在目录与当前运行版本不同时，把路径原地更新为当前版本目录。
+    /// 目录一致则保持原值；不新增或删除 Run 项，也不改动启用/禁用状态。
+    /// 返回是否执行了路径迁移。
     /// </summary>
-    public static string? RemoveLegacyAutoStartEntry()
+    public static bool MigrateLegacyAutoStartPath()
     {
         try
         {
@@ -69,24 +91,25 @@ public static class AutoStartService
             string? registeredCommand = key?.GetValue(ValueName) as string;
             if (key is null
                 || registeredCommand is null
-                || !AutoStartCommand.IsLegacyRegistration(registeredCommand, currentPath))
+                || !AutoStartCommand.IsMiBudsRegistration(registeredCommand)
+                || AutoStartCommand.IsSameDirectory(registeredCommand, currentPath))
             {
-                return null;
+                return false;
             }
 
-            string? legacyPath = AutoStartCommand.GetExecutablePath(registeredCommand);
-            key.DeleteValue(ValueName, throwOnMissingValue: false);
-            return legacyPath;
+            key.SetValue(ValueName, AutoStartCommand.BuildRegistrationCommand(currentPath), RegistryValueKind.String);
+            return true;
         }
         catch
         {
-            return null;
+            return false;
         }
     }
 
     /// <summary>
-    /// 设置或移除自启项：启用时写入带引号的 exe 路径 + --minimized，
-    /// 禁用时删除同名值；注册表被策略锁定等异常会被忽略。
+    /// 设置启停开关：启用时确保 Run 项指向当前 exe 并写入启用标记；
+    /// 禁用时保留 Run 项注册，只把 StartupApproved 状态改为禁用。
+    /// Run 项不存在时不会仅凭禁用操作新建它。注册表异常会被忽略。
     /// </summary>
     public static void SetEnabled(bool enabled)
     {
@@ -96,16 +119,39 @@ public static class AutoStartService
             if (enabled)
             {
                 string exe = GetExecutablePath();
-                key.SetValue(ValueName, $"\"{exe}\" --minimized");
+                key.SetValue(ValueName, AutoStartCommand.BuildRegistrationCommand(exe), RegistryValueKind.String);
+                WriteStartupApprovedState(enabled: true);
             }
             else if (key.GetValue(ValueName) is not null)
             {
-                key.DeleteValue(ValueName, throwOnMissingValue: false);
+                WriteStartupApprovedState(enabled: false);
             }
         }
         catch
         {
             // 注册表可能被策略锁定；界面开关保持本地状态即可。
         }
+    }
+
+    /// <summary>
+    /// 写入 Windows 启动开关：12 字节，首字节 0x02 启用 / 0x03 禁用；
+    /// 禁用时后 8 字节写入禁用时间 FILETIME。
+    /// </summary>
+    private static void WriteStartupApprovedState(bool enabled)
+    {
+        using RegistryKey approved = Registry.CurrentUser.CreateSubKey(StartupApprovedRunKeyPath);
+        var state = new byte[12];
+        if (enabled)
+        {
+            state[0] = StartupEnabledMarker;
+        }
+        else
+        {
+            state[0] = StartupDisabledMarker;
+            byte[] timestamp = BitConverter.GetBytes(DateTime.UtcNow.ToFileTimeUtc());
+            Array.Copy(timestamp, 0, state, 4, timestamp.Length);
+        }
+
+        approved.SetValue(ValueName, state, RegistryValueKind.Binary);
     }
 }

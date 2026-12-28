@@ -29,13 +29,13 @@ public partial class App : Application
     {
         try
         {
-            // 启动时清理旧版本遗留的开机自启项；若已清理，同步关闭自启开关，
-            // 避免界面显示“已开启”但实际注册表项已被删除。用户可再次开启以注册当前版本。
-            string? removedLegacyAutoStart = Services.AutoStartService.RemoveLegacyAutoStartEntry();
-            if (removedLegacyAutoStart is not null)
+            // 手动启动时检查旧版本遗留的开机自启项：目录不同则原地迁移到当前版本目录，
+            // 目录相同保持不动，启停状态完全由启动项开关决定。
+            // 由启动项启动（命令带 --minimized）时跳过检查，避免开机过程中改写自身配置。
+            if (!Core.Services.AutoStartCommand.IsStartupLaunch(Environment.GetCommandLineArgs())
+                && Services.AutoStartService.MigrateLegacyAutoStartPath())
             {
-                AppState.SettingsVm.AutoStart = false;
-                AppState.Logs.AddSystem($"[自启] 已移除旧版本的开机自启项：{removedLegacyAutoStart}");
+                AppState.Logs.AddSystem("[自启] 已将旧版本启动项路径更新到当前版本目录");
             }
 
             _window = new MainWindow();

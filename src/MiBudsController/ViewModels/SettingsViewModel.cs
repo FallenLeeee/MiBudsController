@@ -21,7 +21,9 @@ public partial class SettingsViewModel : ObservableObject
     public SettingsViewModel(AppSettings settings)
     {
         _settings = settings;
-        _autoStart = ReadBool(AutoStartKey, () => Services.AutoStartService.IsEnabled());
+        // 以 Windows 启动项的启用/禁用状态为准，不信任旧版本可能残留的本地开关值。
+        _autoStart = Services.AutoStartService.IsEnabled();
+        _settings.Set(AutoStartKey, _autoStart ? "1" : "0");
         _startMinimized = ReadBool(StartMinimizedKey, () => false);
         _minimizeToTray = ReadBool(MinimizeToTrayKey, () => true);
         _showTrayIcon = ReadBool(ShowTrayIconKey, () => true);
